@@ -28,7 +28,7 @@ split- and bonus-adjusted stock prices produced by
 | Nifty 50, 95% VaR | Breaches | Expected | Kupiec p | Verdict |
 |---|---|---|---|---|
 | Historical (250-day) | 23 | 14.7 | 0.039 | rejected: too many breaches |
-| Normal (250-day) | 22 | 14.7 | 0.06 | rate OK, but breaches **cluster** (independence p = 0.018) |
+| Normal (250-day) | 22 | 14.7 | 0.068 | rate OK, but breaches **cluster** (independence p = 0.018) |
 | **EWMA (RiskMetrics, λ = 0.94)** | 19 | 14.7 | 0.27 | not rejected |
 
 Volatility moves between calm and turbulent periods. A 250-day window adapts too slowly, so
