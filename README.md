@@ -1,6 +1,9 @@
 # NSE Market Risk Dashboard
 
+[![Live app](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://nse-risk-dashboard.streamlit.app/)
 ![tests](https://github.com/thandav27/nse-risk-dashboard/actions/workflows/tests.yml/badge.svg)
+
+**▶ Live app: [nse-risk-dashboard.streamlit.app](https://nse-risk-dashboard.streamlit.app/)**
 
 **Value-at-Risk, drawdowns, volatility and stress tests for Indian equity indices and
 portfolios — with a backtest that checks whether the risk model actually works.**
