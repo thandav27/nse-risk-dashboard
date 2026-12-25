@@ -35,8 +35,21 @@ split- and bonus-adjusted stock prices produced by
 | **EWMA (RiskMetrics, λ = 0.94)** | 19 | 14.7 | 0.27 | not rejected |
 
 Volatility moves between calm and turbulent periods. A 250-day window adapts too slowly, so
-breaches pile up in turbulent periods (March 2026 is clearly visible in the backtest chart).
-EWMA weights recent days more and adapts within days.
+breaches pile up in turbulent periods. EWMA weights recent days more and adapts within days.
+
+**When the model is wrong matters as much as how often.** Counting breaches (23 vs 19) understates
+the difference between the models:
+
+| Nifty 50, 95% VaR | Breaches | Longest run | Most in 20 days | Loss beyond VaR |
+|---|---|---|---|---|
+| Historical | 23 | **3 days** | **11** (to 30 Mar 2026) | 11.8% |
+| EWMA | 19 | 1 day | 6 | 7.2% |
+
+Almost half of historical VaR's breaches fell in a single month: it was late exactly when losses
+piled up. If breaches were independent at the target 5% rate, the busiest 20-day window would hold
+at most 5 in 95% of simulated 294-day samples, and 11 never occurred in 20,000 simulations. EWMA's 6
+is borderline (about 2% of samples), so it clusters a little, but much less. The dashboard shows
+these measures for every model and index. *(Suggested by a reader of the LinkedIn post.)*
 
 **2. No model passes everywhere.** EWMA fixes Nifty 50 but performs *worse* than the simple
 models on Smallcap 100 (it overreacts to short bursts), and at 99% **every** model fails on
@@ -87,7 +100,7 @@ git clone https://github.com/thandav27/nse-risk-dashboard
 cd nse-risk-dashboard
 pip install -r requirements.txt
 streamlit run app.py
-pytest -q                                   # 20 tests
+pytest -q                                   # 25 tests
 python scripts/refresh_indices.py           # update data from NSE (run locally)
 ```
 
@@ -99,12 +112,12 @@ choose **My stocks** in the sidebar and upload its `adjusted_prices.csv`.
 ```
 app.py                  Streamlit app
 nse_risk/metrics.py     returns, volatility, drawdowns, VaR / ES
-nse_risk/backtest.py    rolling VaR, Kupiec and Christoffersen tests
+nse_risk/backtest.py    rolling VaR, Kupiec and Christoffersen tests, breach clustering
 nse_risk/portfolio.py   portfolio returns, risk contributions, diversification ratio
 nse_risk/stress.py      drawdown-episode replays, worst days
 nse_risk/data.py        data loading (bundled snapshot or nse-ca-pipeline output)
 scripts/                data refresh from NSE
-tests/                  20 tests: known-answer checks + checks on the real data
+tests/                  25 tests: known-answer checks + checks on the real data
 ```
 
 Data was pulled from NSE via Claude and an NSE market-data MCP server, and frozen into

@@ -137,3 +137,34 @@ def test_stress_replay_compounds_returns():
     r = pd.DataFrame({"X": [0.0, -0.10, -0.10, 0.05]}, index=idx)
     # from idx[0] close to idx[2] close: two -10% days
     assert stress.replay(r, idx[0], idx[2])["X"] == pytest.approx(0.9 * 0.9 - 1)
+
+
+def _result(hits, returns=None, var=None):
+    idx = pd.bdate_range("2025-01-01", periods=len(hits))
+    h = pd.Series(hits, index=idx)
+    r = pd.Series(returns if returns is not None else [-0.03 if x else 0.0 for x in hits], index=idx)
+    v = pd.Series(var if var is not None else [0.02] * len(hits), index=idx)
+    return backtest.BacktestResult(var=v, returns=r, hits=h, level=0.95)
+
+
+def test_longest_run_counts_consecutive_breaches():
+    assert _result([0, 1, 1, 1, 0, 1, 0]).longest_run == 3
+    assert _result([0, 0, 0]).longest_run == 0
+
+
+def test_max_in_window_catches_near_consecutive_clusters():
+    alternating = [1, 0] * 10                      # never two in a row...
+    b = _result(alternating)
+    assert b.longest_run == 1
+    assert b.max_in_window(20) == 10               # ...but 10 breaches in 20 days
+
+
+def test_excess_loss_sums_misses_on_breach_days():
+    b = _result([1, 0, 1], returns=[-0.05, -0.01, -0.03], var=[0.02, 0.02, 0.02])
+    assert b.excess_loss == pytest.approx(0.03 + 0.01)
+
+
+def test_chance_benchmark_for_window_clusters():
+    # simulated: independent 5% breaches over 294 days -> busiest 20-day window <= 5
+    assert backtest.chance_max_in_window(0.95, 294, 20) == 5
+    assert backtest.chance_max_in_window(0.99, 294, 20) == 2

@@ -78,6 +78,11 @@ def load_upload(file_bytes: bytes):
 
 
 @st.cache_data
+def chance_max(level: float, n: int) -> int:
+    return backtest.chance_max_in_window(level, n, 20)
+
+
+@st.cache_data
 def run_backtest(r: pd.Series, level: float, window: int, method: str):
     b = backtest.backtest(r, level, window, method)
     return b
@@ -260,6 +265,22 @@ with tab_var:
         ok = "Not rejected" in b.verdict()
         c[3].markdown(f"**Verdict**  \n{'✅' if ok else '⚠️'} {b.verdict()}")
 
+        st.markdown("**When is the model wrong?** A model can get the count right and still be "
+                    "late exactly when losses pile up.")
+        c = st.columns(4)
+        c[0].metric("Longest run of breaches", f"{b.longest_run} days",
+                    help="Most consecutive trading days on which the loss exceeded VaR.")
+        we = b.worst_window_end(20)
+        chance = chance_max(level, b.n)
+        c[1].metric("Most breaches in 20 days", b.max_in_window(20),
+                    delta=f"chance alone: up to {chance}", delta_color="off",
+                    help=f"Worst 20-day window ends {we:%d %b %Y}. If breaches were independent at "
+                         f"the target {1 - level:.1%} rate, the busiest window would hold at most "
+                         f"{chance} in 95% of simulated samples of {b.n} days.")
+        c[2].metric("Share of breaches in that window", pct(b.max_in_window(20) / max(b.breaches, 1), 0))
+        c[3].metric("Total loss beyond VaR", pct(b.excess_loss, 1),
+                    help="Sum over breach days of (loss − VaR): how much the model missed by.")
+
         fig = go.Figure()
         fig.add_bar(x=b.returns.index, y=b.returns, name="Daily return",
                     marker_color=np.where(b.hits == 1, CRITICAL, "#b3b3b3"),
@@ -277,6 +298,9 @@ with tab_var:
                     bb = run_backtest(rr, level, window, m)
                     rows.append({"series": n, "model": m, "breaches": bb.breaches,
                                  "expected": round(bb.expected_breaches, 1),
+                                 "longest run": bb.longest_run,
+                                 "max in 20 days": bb.max_in_window(20),
+                                 "loss beyond VaR": pct(bb.excess_loss, 1),
                                  "Kupiec p": round(bb.kupiec_p, 3),
                                  "independence p": round(bb.independence_p, 3)
                                  if not np.isnan(bb.independence_p) else None,

@@ -28,3 +28,11 @@ def test_simple_var_fails_and_ewma_passes_for_nifty(panel):
     r = metrics.simple_returns(panel["Nifty 50"])
     assert backtest.backtest(r, 0.95, 250, "historical").kupiec_p < 0.05
     assert backtest.backtest(r, 0.95, 250, "ewma").kupiec_p > 0.05
+
+
+def test_historical_var_clusters_more_than_ewma_on_nifty(panel):
+    r = metrics.simple_returns(panel["Nifty 50"])
+    h = backtest.backtest(r, 0.95, 250, "historical")
+    e = backtest.backtest(r, 0.95, 250, "ewma")
+    assert (h.longest_run, h.max_in_window(20)) == (3, 11)
+    assert (e.longest_run, e.max_in_window(20)) == (1, 6)

@@ -72,6 +72,20 @@ def christoffersen_independence(hits: np.ndarray) -> float:
     return float(1 - stats.chi2.cdf(lr, df=1))
 
 
+def chance_max_in_window(level: float, n: int, days: int = 20, q: float = 0.95,
+                         sims: int = 5000, seed: int = 0) -> int:
+    """How many breaches the busiest `days`-day window holds by chance alone.
+
+    Simulates `sims` samples of n independent days, each a breach with
+    probability 1 - level, and returns the q-quantile of the busiest window.
+    A model whose busiest window exceeds this is clustering beyond chance."""
+    rng = np.random.default_rng(seed)
+    hits = (rng.random((sims, n)) < (1 - level)).astype(np.int16)
+    csum = np.cumsum(np.pad(hits, ((0, 0), (1, 0))), axis=1)
+    windows = csum[:, days:] - csum[:, :-days] if n >= days else csum[:, -1:]
+    return int(np.quantile(windows.max(axis=1), q))
+
+
 @dataclass
 class BacktestResult:
     var: pd.Series
@@ -94,6 +108,32 @@ class BacktestResult:
     @property
     def expected_breaches(self) -> float:
         return self.n * (1 - self.level)
+
+    # --- WHEN the model is wrong, not just how often -----------------------
+    @property
+    def longest_run(self) -> int:
+        """Most consecutive trading days with a breach."""
+        best = cur = 0
+        for v in self.hits.to_numpy():
+            cur = cur + 1 if v else 0
+            best = max(best, cur)
+        return best
+
+    def max_in_window(self, days: int = 20) -> int:
+        """Most breaches in any `days`-day window (catches near-consecutive
+        clusters that the strict run length misses)."""
+        if self.n == 0:
+            return 0
+        return int(self.hits.rolling(days, min_periods=1).sum().max())
+
+    def worst_window_end(self, days: int = 20):
+        return self.hits.rolling(days, min_periods=1).sum().idxmax() if self.n else None
+
+    @property
+    def excess_loss(self) -> float:
+        """Sum of losses beyond VaR on breach days: how much the model missed by."""
+        miss = (-self.returns - self.var).clip(lower=0)
+        return float(miss[self.hits == 1].sum())
 
     @property
     def kupiec_p(self) -> float:
