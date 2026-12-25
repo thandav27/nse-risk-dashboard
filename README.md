@@ -57,6 +57,11 @@ Nifty Bank (9–12 breaches vs ~3 expected): its extreme days are fatter-tailed 
 these models assume. The dashboard shows this comparison for every series instead of
 picking a winner.
 
+**Why does every model fail on Nifty Bank at 99%?** In calm months the six largest banks barely
+moved together (average correlation 0.19); in the March 2026 sell-off that jumped to 0.81, and
+Nifty Bank's volatility quadrupled. The models had learned from the calm months. Full analysis:
+[analysis/README.md](analysis/README.md).
+
 ![VaR backtest](docs/var_backtest.png)
 
 **3. Weight is not risk.** In a 40/20/20/20 portfolio of Nifty 50, Bank, IT and Midcap 100,
@@ -100,7 +105,7 @@ git clone https://github.com/thandav27/nse-risk-dashboard
 cd nse-risk-dashboard
 pip install -r requirements.txt
 streamlit run app.py
-pytest -q                                   # 25 tests
+pytest -q                                   # 27 tests
 python scripts/refresh_indices.py           # update data from NSE (run locally)
 ```
 
@@ -117,7 +122,8 @@ nse_risk/portfolio.py   portfolio returns, risk contributions, diversification r
 nse_risk/stress.py      drawdown-episode replays, worst days
 nse_risk/data.py        data loading (bundled snapshot or nse-ca-pipeline output)
 scripts/                data refresh from NSE
-tests/                  25 tests: known-answer checks + checks on the real data
+analysis/               deeper dives, e.g. why VaR fails on Nifty Bank
+tests/                  27 tests: known-answer checks + checks on the real data
 ```
 
 Data was pulled from NSE via Claude and an NSE market-data MCP server, and frozen into
